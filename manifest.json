@@ -1,0 +1,25 @@
+{
+    "name": "o i i a cat",
+    "version": "1.0",
+    "description": "o i i a i i o i i i a i",
+    "manifest_version": 3,
+    "permissions": [
+    ],
+    "web_accessible_resources": [
+        {
+          "resources": [
+            "images/*.gif",
+            "images/*.webm",
+            "sounds/*.mp3"
+          ],
+          "matches": ["<all_urls>"]
+        }
+      ],
+    "content_scripts": [
+      {
+        "matches": ["<all_urls>"],
+        "js": ["content.js"]
+      }
+    ]
+  }
+  
