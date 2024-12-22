@@ -1,109 +1,201 @@
 // content.js
-let scrollTimeout = null;  // 스크롤 멈춤 감지용 타이머
+
+// 스크롤 멈춤 타이머 ID
+let scrollTimeoutId = null;
 let isScrolling = false;
 
-// 확장 프로그램 내부 리소스 URL
-const videoSrc = chrome.runtime.getURL("images/oiia.webm");
-const stopGifSrc = chrome.runtime.getURL("images/shibal.gif");
-const audioSrc = chrome.runtime.getURL("sounds/oiia.mp3");
+// 기본 스크롤 멈춤 감지 시간
+let scrollDelay = 50;
 
-// ----- (1) 컨테이너 생성 -----
+// 리소스 URL (예시는 images, sounds 폴더에 있다고 가정)
+const normalVideoSrc = chrome.runtime.getURL("images/oiia.webm");
+const fastVideoSrc   = chrome.runtime.getURL("images/fastoiia.webm");
+const stopGifSrc     = chrome.runtime.getURL("images/shibal.gif");
+const normalAudioSrc = chrome.runtime.getURL("sounds/oiia.mp3");
+const fastAudioSrc   = chrome.runtime.getURL("sounds/fastoiia.mp3");
+
+// (A) 초기 상태값
+let isByeCatEnabled  = true;  // 고양이 표시/숨김
+let isSoundEnabled   = false; // 소리 사용 여부
+let isFasterEnabled  = false; // Faster Mode(스크롤 멈춤시간 짧게)
+let isProModeEnabled = false; // Pro Mode(빠른 영상·오디오 사용)
+
+// (B) 컨테이너(영상·GIF) 생성
 const container = document.createElement("div");
 container.style.position = "fixed";
 container.style.bottom = "20px";
 container.style.right = "20px";
 container.style.zIndex = "999999";
-container.style.pointerEvents = "none"; 
-// pointer-events: none → 사용자 클릭/스크롤 방해 최소화
+container.style.pointerEvents = "none";
 
-// ----- (2) <video> 요소 생성 (투명 WebM) -----
+// <video>
 const myVideo = document.createElement("video");
-
-// 자동재생을 위한 속성들
-myVideo.muted = true;         // 소리가 필요 없으므로 muted 필수
-myVideo.autoplay = true;      // 자동재생 시도
-myVideo.loop = true;          // 스크롤 재개 시 다시 처음부터 재생
-myVideo.playsInline = true;   // 모바일 브라우저에서 전체화면 전환 방지
-
-// 동영상 소스
-const sourceElement = document.createElement("source");
-sourceElement.src = videoSrc;
-sourceElement.type = "video/webm";
-myVideo.appendChild(sourceElement);
-
-// 스타일
+myVideo.muted = true;      // 자동재생 위해 muted
+myVideo.autoplay = true;
+myVideo.loop = true;
+myVideo.playsInline = true;
 myVideo.style.width = "500px";
-myVideo.style.height = "auto";
 myVideo.style.backgroundColor = "transparent";
 myVideo.style.display = "block";
 myVideo.style.pointerEvents = "none";
 
-// ----- (3) <img> stop.gif 요소 생성 -----
+// <source> (초기: 일반 영상)
+const sourceElement = document.createElement("source");
+sourceElement.src = normalVideoSrc;
+sourceElement.type = "video/webm";
+myVideo.appendChild(sourceElement);
+
+// <img> (Stop GIF)
 const stopGif = document.createElement("img");
 stopGif.src = stopGifSrc;
 stopGif.style.width = "500px";
-stopGif.style.height = "auto";
-stopGif.style.display = "none"; // 초기에는 보이지 않도록
+stopGif.style.display = "none";
 stopGif.style.pointerEvents = "none";
 
-// ----- (4) 오디오 객체 생성 (oiia.mp3) -----
-const scrollAudio = new Audio(audioSrc);
-// 필요하다면 볼륨 조절, 반복 재생 설정:
-scrollAudio.volume = 1.0;  // 0.0 ~ 1.0
-scrollAudio.loop = true;   // 스크롤 중에는 반복 재생
+// (C) 오디오 2종
+const normalAudio = new Audio(normalAudioSrc);
+normalAudio.loop = true;
+normalAudio.volume = 1.0;
 
-// 컨테이너에 video / gif 추가
+const fastAudio = new Audio(fastAudioSrc);
+fastAudio.loop = true;
+fastAudio.volume = 1.0;
+
+// 컨테이너에 추가
 container.appendChild(myVideo);
 container.appendChild(stopGif);
 document.body.appendChild(container);
 
-// ----- (5) 스크롤 이벤트 핸들러 -----
+// ----------------------------------------------------------------
+// (D) 스토리지에서 기존 설정 불러오기
+// ----------------------------------------------------------------
+if (chrome.storage && chrome.storage.sync) {
+  chrome.storage.sync.get(
+    ["isByeCatEnabled", "isSoundEnabled", "isFasterEnabled", "isProModeEnabled"],
+    (items) => {
+      // 각각 undefined가 아니면 적용
+      if (items.isByeCatEnabled !== undefined) {
+        isByeCatEnabled = items.isByeCatEnabled;
+      }
+      if (items.isSoundEnabled !== undefined) {
+        isSoundEnabled = items.isSoundEnabled;
+        // 오디오 음소거 해제/설정
+        normalAudio.muted = !isSoundEnabled;
+        fastAudio.muted = !isSoundEnabled;
+      }
+      if (items.isFasterEnabled !== undefined) {
+        isFasterEnabled = items.isFasterEnabled;
+        scrollDelay = isFasterEnabled ? 25 : 50;
+      }
+      if (items.isProModeEnabled !== undefined) {
+        isProModeEnabled = items.isProModeEnabled;
+        applyProMode(isProModeEnabled); // 아래 정의된 함수 사용
+      }
+    }
+  );
+}
+
+// ----------------------------------------------------------------
+// (E) Pro Mode 적용 함수
+// ----------------------------------------------------------------
+function applyProMode(enabled) {
+  if (enabled) {
+    // 빠른 영상 로드
+    sourceElement.src = fastVideoSrc;
+    myVideo.load();
+
+    // 빠른 오디오 재생 준비
+    normalAudio.pause();
+    normalAudio.currentTime = 0;
+    fastAudio.currentTime = 0;
+    if (isSoundEnabled) {
+      fastAudio.play().catch((err) => console.warn("Fast audio play failed:", err));
+    }
+  } else {
+    // 기본 영상
+    sourceElement.src = normalVideoSrc;
+    myVideo.load();
+
+    // 기본 오디오 재생 준비
+    fastAudio.pause();
+    fastAudio.currentTime = 0;
+    normalAudio.currentTime = 0;
+    if (isSoundEnabled) {
+      normalAudio.play().catch((err) => console.warn("Normal audio play failed:", err));
+    }
+  }
+}
+
+// ----------------------------------------------------------------
+// (F) 스크롤 이벤트 핸들러
+// ----------------------------------------------------------------
 function onScroll() {
-  // 스크롤 이벤트가 발생한 시점에, 아직 재생 중이 아니라면 비디오 & 오디오 재생
+  // ByeCat이 켜져 있으면 고양이(영상) & 사운드 안 보이게
+  if (isByeCatEnabled) {
+    myVideo.style.display = "none";
+    stopGif.style.display = "none";
+    myVideo.pause();
+    return;
+  }
+
   if (!isScrolling) {
     // 비디오 보이기
     myVideo.style.display = "block";
-    // GIF 숨기기
     stopGif.style.display = "none";
-    
-    // 동영상 재생 시도
-    myVideo.play().catch((err) => {
-      console.warn("Video play failed:", err);
-    });
-    
-    // 오디오 재생 시도
-    scrollAudio.currentTime = 0; // 매번 처음부터 재생하고 싶다면
-    scrollAudio.play().catch((err) => {
-      console.warn("Audio play failed:", err);
-      // 오디오 정책으로 인해 에러가 날 수 있음
-      // 필요한 경우 사용자에게 클릭 등을 유도해야 할 수도 있습니다.
-    });
 
-    // 스크롤 중 상태
+    // 비디오 재생
+    myVideo.play().catch((err) => console.warn("Video play failed:", err));
+
+    // 사운드 재생 (Pro Mode에 따라 분기)
+    if (isSoundEnabled) {
+      if (isProModeEnabled) {
+        fastAudio.currentTime = 0;
+        fastAudio.play().catch((err) => console.warn("Fast audio fail:", err));
+      } else {
+        normalAudio.currentTime = 0;
+        normalAudio.play().catch((err) => console.warn("Normal audio fail:", err));
+      }
+    }
+
     isScrolling = true;
   }
 
   // 기존 타이머 해제
-  if (scrollTimeout) {
-    clearTimeout(scrollTimeout);
+  if (scrollTimeoutId) {
+    clearTimeout(scrollTimeoutId);
   }
 
-  // (6) 스크롤 멈춘 뒤 200ms 후에 video & audio 정지, GIF 표시
-  scrollTimeout = setTimeout(() => {
-    myVideo.pause();       // 현재 프레임에서 정지
+  // 스크롤 멈춘 뒤 scrollDelay ms 후 정지
+  scrollTimeoutId = setTimeout(() => {
+    myVideo.pause();
     myVideo.style.display = "none";
 
-    scrollAudio.pause();   // 오디오도 정지
-    // 재시작 시 매번 처음부터 듣고 싶다면:
-    scrollAudio.currentTime = 0;
-    
-    // GIF 표시
+    if (isSoundEnabled) {
+      if (isProModeEnabled) {
+        fastAudio.pause();
+        fastAudio.currentTime = 0;
+      } else {
+        normalAudio.pause();
+        normalAudio.currentTime = 0;
+      }
+    }
+
     stopGif.style.display = "block";
-    
-    // 스크롤 중 상태 해제
     isScrolling = false;
-  }, 50);
+  }, scrollDelay);
 }
 
-// (7) 스크롤 이벤트 리스너 등록
 window.addEventListener("scroll", onScroll);
+
+// ----------------------------------------------------------------
+// (G) 아이콘 클릭 → content.js 설정창 열기 (선택사항)
+// ----------------------------------------------------------------
+// ※ 만약 Manifest V3에서 "default_popup": "popup.html"을 쓰고 있다면,
+//   이 이벤트는 트리거되지 않습니다. (둘 중 하나만 사용)
+//
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === "toggleSettings") {
+    // content.js 내부 설정창을 열거나 닫는 로직이 있다면 여기서 처리
+    // 예) settingsContainer.style.display = (none→block)
+  }
+});
