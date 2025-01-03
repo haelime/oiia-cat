@@ -17,8 +17,9 @@ const fastAudioSrc   = chrome.runtime.getURL("sounds/fastoiia.mp3");
 // (A) 초기 상태값
 let isByeCatEnabled  = true;  // 고양이 표시/숨김
 let isSoundEnabled   = false; // 소리 사용 여부
-let isFasterEnabled  = false; // Faster Mode(스크롤 멈춤시간 짧게)
 let isProModeEnabled = false; // Pro Mode(빠른 영상·오디오 사용)
+
+let volume = 1.0; // 볼륨
 
 // (B) 컨테이너(영상·GIF) 생성
 const container = document.createElement("div");
@@ -43,6 +44,7 @@ myVideo.style.pointerEvents = "none";
 const sourceElement = document.createElement("source");
 sourceElement.src = normalVideoSrc;
 sourceElement.type = "video/webm";
+
 myVideo.appendChild(sourceElement);
 
 // <img> (Stop GIF)
@@ -71,7 +73,7 @@ document.body.appendChild(container);
 // ----------------------------------------------------------------
 if (chrome.storage && chrome.storage.sync) {
   chrome.storage.sync.get(
-    ["isByeCatEnabled", "isSoundEnabled", "isFasterEnabled", "isProModeEnabled"],
+    ["isByeCatEnabled", "isSoundEnabled", "isProModeEnabled", "volume"],
     (items) => {
       // 각각 undefined가 아니면 적용
       if (items.isByeCatEnabled !== undefined) {
@@ -83,13 +85,25 @@ if (chrome.storage && chrome.storage.sync) {
         normalAudio.muted = !isSoundEnabled;
         fastAudio.muted = !isSoundEnabled;
       }
-      if (items.isFasterEnabled !== undefined) {
-        isFasterEnabled = items.isFasterEnabled;
-        scrollDelay = isFasterEnabled ? 25 : 50;
-      }
       if (items.isProModeEnabled !== undefined) {
         isProModeEnabled = items.isProModeEnabled;
         applyProMode(isProModeEnabled); // 아래 정의된 함수 사용
+      }
+
+      if (items.volume !== undefined) {
+        const currentVolume = parseFloat(items.volume);
+        normalAudio.volume = currentVolume;
+        fastAudio.volume = currentVolume;
+      }
+
+      // Bye Cat이 켜져 있으면 초기 재생도 막음
+      if (isByeCatEnabled) {
+        myVideo.remove();
+
+        normalAudio.pause();
+        normalAudio.currentTime = 0;
+        fastAudio.pause();
+        fastAudio.currentTime = 0;
       }
     }
   );

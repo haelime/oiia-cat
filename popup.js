@@ -4,11 +4,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const byeCatCheckbox     = document.getElementById("byeCat");
     const soundCheckbox      = document.getElementById("enableSound");
     const proModeCheckbox    = document.getElementById("proMode");
+    const volumeSlider       = document.getElementById("volumeSlider");
     // 필요하다면 fasterMode 체크박스도 추가 가능
   
     // 1) 스토리지에서 불러오기 (content.js와 같은 키)
     chrome.storage.sync.get(
-      ["isByeCatEnabled", "isSoundEnabled", "isProModeEnabled"], 
+      ["isByeCatEnabled", "isSoundEnabled", "isProModeEnabled", "volume"], 
       (items) => {
         // ByeCat
         if (items.isByeCatEnabled !== undefined) {
@@ -21,6 +22,10 @@ document.addEventListener("DOMContentLoaded", () => {
         // Pro Mode
         if (items.isProModeEnabled !== undefined) {
           proModeCheckbox.checked = items.isProModeEnabled;
+        }
+        // Volume
+        if (items.volume !== undefined) {
+          volumeSlider.value = items.volume;
         }
       }
     );
@@ -37,7 +42,12 @@ document.addEventListener("DOMContentLoaded", () => {
     proModeCheckbox.addEventListener("change", () => {
       chrome.storage.sync.set({ isProModeEnabled: proModeCheckbox.checked });
     });
+
+    // 볼륨 슬라이더 변경 시 저장
+    volumeSlider.addEventListener("input", () => {
+      const val = parseFloat(volumeSlider.value);
+      chrome.storage.sync.set({ volume: val });
+    });
   
     // (추가) Faster Mode도 같은 식으로 만드시면 됩니다.
   });
-  
