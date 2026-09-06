@@ -30,6 +30,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     );
   
+    // Content Script는 페이지 로드 시 설정을 읽으므로 변경 후 페이지 새로고침이 필요합니다.
     // 2) 체크박스 변경 → chrome.storage.sync.set
     byeCatCheckbox.addEventListener("change", () => {
       chrome.storage.sync.set({ isByeCatEnabled: byeCatCheckbox.checked });

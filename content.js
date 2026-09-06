@@ -174,7 +174,7 @@ function onScroll() {
     isScrolling = true;
   }
 
-  // 기존 타이머 해제
+  // 마지막 scroll 이벤트를 기준으로 정지 시점을 늦춰, 연속 입력 중 재생이 끊기지 않게 합니다.
   if (scrollTimeoutId) {
     clearTimeout(scrollTimeoutId);
   }
