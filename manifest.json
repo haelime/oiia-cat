@@ -1,21 +1,18 @@
 {
   "name": "oiia cat",
-  "version": "1.0.1",
+  "version": "1.1.6",
   "manifest_version": 3,
-  "description": "Spinning Cat Extension",
+  "description": "Shows a spinning cat while you scroll.",
 
   "permissions": [
-    "storage"
+    "storage",
+    "activeTab"
   ],
 
   "icons": {
     "32": "images/icon32.png",
     "64": "images/icon64.png",
     "128": "images/icon128.png"
-  },
-
-  "background": {
-    "service_worker": "background.js"
   },
 
   "action": {
@@ -25,9 +22,11 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "images/*.gif",
-        "images/*.webm",
-        "sounds/*.mp3"
+        "images/shibal.gif",
+        "images/oiia.webm",
+        "images/fastoiia.webm",
+        "sounds/oiia.mp3",
+        "sounds/fastoiia.mp3"
       ],
       "matches": ["<all_urls>"]
     }
@@ -36,7 +35,8 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["content.js"]
+      "js": ["settings.js", "cat-player.js", "content.js"],
+      "run_at": "document_idle"
     }
   ]
 }

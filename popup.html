@@ -1,44 +1,201 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <title>Spinning Cat Config</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Oiia Cat settings</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+      }
+
+      body {
+        box-sizing: border-box;
+        margin: 0;
+        min-width: 300px;
+        padding: 16px;
+      }
+
+      h1 {
+        margin: 0 0 12px;
+        font-size: 19px;
+      }
+
+      fieldset {
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+
+      .site-card {
+        margin-bottom: 12px;
+        padding: 10px;
+        border: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
+        border-radius: 10px;
+      }
+
+      .site-card strong {
+        display: block;
+        max-width: 230px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      #scopeLabel {
+        margin: 0 0 8px;
+        opacity: 0.72;
+        font-size: 12px;
+      }
+
+      .setting {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin: 11px 0;
+      }
+
+      .setting input[type="checkbox"] {
+        flex: none;
+      }
+
+      .range-setting {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 5px 12px;
+        margin: 13px 0;
+      }
+
+      .range-setting input {
+        grid-column: 1 / -1;
+        width: 100%;
+      }
+
+      select,
+      .secondary-button {
+        border: 1px solid color-mix(in srgb, CanvasText 28%, transparent);
+        border-radius: 7px;
+        padding: 5px 7px;
+        background: Canvas;
+        color: CanvasText;
+      }
+
+      .secondary-button {
+        width: 100%;
+        margin-top: 5px;
+        cursor: pointer;
+      }
+
+      #status {
+        min-height: 1.25em;
+        margin: 9px 0 0;
+        color: #d33;
+        font-size: 12px;
+      }
+
+      footer {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+      }
+
+      #kofiBadge {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 9px 12px;
+        border-radius: 999px;
+        color: #fff;
+        background: #ff5e5b;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+        font-weight: 700;
+        text-decoration: none;
+      }
+
+      #kofiBadge:hover,
+      #kofiBadge:focus-visible {
+        background: #e94d4a;
+      }
+    </style>
   </head>
-  <body style="min-width: 200px; min-height: 100px;">
-    <h1>Spinning Cat Settings</h1>
+  <body>
+    <h1>Oiia Cat settings</h1>
 
-    <label>
-      <input type="checkbox" id="byeCat" />
-      Bye Cat
-    </label>
-    <br /><br />
+    <section id="siteSection" class="site-card" hidden>
+      <label class="setting" for="useSiteProfile">
+        <span>Custom settings for <strong id="siteHostname"></strong></span>
+        <input type="checkbox" id="useSiteProfile" />
+      </label>
+    </section>
 
-    <label>
-      <input type="checkbox" id="enableSound" />
-      Enable Sound (click cat to play)
-    </label>
-    <br /><br />
+    <fieldset id="settingsFieldset" disabled>
+      <p id="scopeLabel">Global settings</p>
 
-    <label>
-      <input type="checkbox" id="proMode" />
-      Pro Mode
-    </label>
-    <br /><br />
+      <label class="setting" for="byeCat">
+        <span>Hide cat</span>
+        <input type="checkbox" id="byeCat" />
+      </label>
 
-    <label>
-      Volume
-      <input type="range" id="volumeSlider" min="0" max="1" step="0.01" />
-    </label>
-    <br /><br />
+      <label class="setting" for="enableSound">
+        <span>Play sound while scrolling</span>
+        <input type="checkbox" id="enableSound" />
+      </label>
 
-    <!-- 필요하다면 fasterMode -->
-    <!--
-    <label>
-      <input type="checkbox" id="fasterMode" />
-      Faster Mode
-    </label>
-    -->
+      <label class="setting" for="proMode">
+        <span>Pro Mode (faster spin)</span>
+        <input type="checkbox" id="proMode" />
+      </label>
 
+      <label class="setting" for="respectReducedMotion">
+        <span>Respect reduced motion</span>
+        <input type="checkbox" id="respectReducedMotion" />
+      </label>
+
+      <label class="setting" for="skinSelect">
+        <span>Cat style</span>
+        <select id="skinSelect"></select>
+      </label>
+
+      <label class="range-setting" for="sizeSlider">
+        <span>Cat size</span>
+        <output id="sizeValue" for="sizeSlider">100%</output>
+        <input type="range" id="sizeSlider" min="0.4" max="1.6" step="0.05" />
+      </label>
+
+      <label class="range-setting" for="volumeSlider">
+        <span>Volume</span>
+        <output id="volumeValue" for="volumeSlider">100%</output>
+        <input
+          type="range"
+          id="volumeSlider"
+          min="0"
+          max="1"
+          step="0.01"
+          aria-label="Sound volume"
+        />
+      </label>
+
+      <button type="button" id="resetPosition" class="secondary-button">Reset cat position</button>
+    </fieldset>
+
+    <p id="status" role="status" aria-live="polite"></p>
+
+    <footer>
+      <a
+        id="kofiBadge"
+        href="https://ko-fi.com/haelime"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Support haelime on Ko-fi"
+      >
+        <span aria-hidden="true">&#9749;</span>
+        <span>Support me on Ko-fi</span>
+      </a>
+    </footer>
+
+    <script src="settings.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

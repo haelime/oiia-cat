@@ -1,0 +1,9 @@
+{
+  "name": "oiia-cat-extension",
+  "version": "1.1.6",
+  "private": true,
+  "scripts": {
+    "check": "node --check settings.js && node --check cat-player.js && node --check content.js && node --check popup.js",
+    "test": "node --test"
+  }
+}
